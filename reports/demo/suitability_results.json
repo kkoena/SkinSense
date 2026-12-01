@@ -1,0 +1,85 @@
+{
+  "model": "HistGradientBoosting (lightgbm not installed)",
+  "split": "GroupShuffleSplit by product (test products unseen)",
+  "n_train_reviews": 20717,
+  "n_calibration_reviews": 5020,
+  "n_test_reviews": 6242,
+  "n_test_products": 240,
+  "skinsense_uncalibrated": {
+    "auroc": 0.6315452260548193,
+    "pr_auc_not_suitable": 0.2873135448134122,
+    "brier": 0.2166557508198781,
+    "ece": 0.28962377678715506,
+    "n": 6242
+  },
+  "skinsense_calibrated": {
+    "auroc": 0.6214070344933743,
+    "pr_auc_not_suitable": 0.2626515757646262,
+    "brier": 0.12960730140007465,
+    "ece": 0.011081285124744083,
+    "n": 6242,
+    "f1_not_suitable": 0.3135678391959799,
+    "threshold_not_suitable": 0.17930327868852458
+  },
+  "baseline_majority": {
+    "auroc": 0.5,
+    "pr_auc_not_suitable": 0.162447933354694,
+    "brier": 0.13606180755939842,
+    "ece": 0.0017903228523233894,
+    "n": 6242
+  },
+  "baseline_category_avg": {
+    "auroc": 0.5385319943137317,
+    "pr_auc_not_suitable": 0.17726709302042695,
+    "brier": 0.13580873151271808,
+    "ece": 0.007121291708960056,
+    "n": 6242
+  },
+  "baseline_brand_avg": {
+    "auroc": 0.5093658181027965,
+    "pr_auc_not_suitable": 0.1639597654294743,
+    "brier": 0.13626354640938204,
+    "ece": 0.0022780467586925868,
+    "n": 6242
+  },
+  "baseline_category_x_skin_avg": {
+    "auroc": 0.576835738075512,
+    "pr_auc_not_suitable": 0.19744477174787642,
+    "brier": 0.1349476984720372,
+    "ece": 0.009671615748607833,
+    "n": 6242
+  },
+  "baseline_logistic_regression": {
+    "auroc": 0.6053445149694635,
+    "pr_auc_not_suitable": 0.23987389695672168,
+    "brier": 0.22560277581214905,
+    "ece": 0.29727835675121994,
+    "n": 6242
+  },
+  "abstention": {
+    "coverage": 0.6283242550464595,
+    "decision_accuracy_all": 0.6717398269785325,
+    "decision_accuracy_answered": 0.7881183069862315,
+    "decision_accuracy_abstained": 0.475,
+    "auroc_answered": 0.6460966021816251,
+    "reasons": {
+      "answered": 3922,
+      "too close to the decision boundary": 2161,
+      "unusual ingredient profile": 159
+    }
+  },
+  "cold_start_by_review_count": {
+    "<10 reviews": {
+      "auroc": 0.5256249999999999,
+      "n": 194
+    },
+    "10-50 reviews": {
+      "auroc": 0.6164871149771031,
+      "n": 4680
+    },
+    ">50 reviews": {
+      "auroc": 0.5973236947437386,
+      "n": 1368
+    }
+  }
+}

@@ -1,0 +1,145 @@
+pattern,function_group
+glycerin,humectant
+hyaluronic acid,humectant
+sodium hyaluronate,humectant
+hydrolyzed hyaluronic,humectant
+butylene glycol,humectant
+propanediol,humectant
+pentylene glycol,humectant
+panthenol,humectant
+\burea\b,humectant
+sodium pca,humectant
+betaine,humectant
+sorbitol,humectant
+trehalose,humectant
+squalane,emollient
+caprylic/capric triglyceride,emollient
+simmondsia chinensis,emollient
+butyrospermum parkii,emollient
+shea butter,emollient
+cetearyl alcohol,emollient
+cetyl alcohol,emollient
+stearyl alcohol,emollient
+petrolatum,occlusive
+mineral oil,occlusive
+paraffinum liquidum,occlusive
+lanolin,occlusive
+cera alba,occlusive
+beeswax,occlusive
+ceramide,barrier_lipid
+cholesterol,barrier_lipid
+phytosphingosine,barrier_lipid
+glycolic acid,aha
+lactic acid,aha
+mandelic acid,aha
+malic acid,aha
+tartaric acid,aha
+salicylic acid,bha
+betaine salicylate,bha
+salix alba,bha
+willow bark,bha
+gluconolactone,pha
+lactobionic acid,pha
+\bretinol\b,retinoid
+retinal\b,retinoid
+retinaldehyde,retinoid
+retinyl,retinoid
+hydroxypinacolone retinoate,retinoid
+adapalene,retinoid
+bakuchiol,retinol_alternative
+ascorbic acid,vitamin_c
+ascorbyl,vitamin_c
+ascorbate,vitamin_c
+niacinamide,niacinamide
+benzoyl peroxide,benzoyl_peroxide
+azelaic acid,azelaic_acid
+\bsulfur\b,sulfur
+peptide,peptide
+palmitoyl,peptide
+copper tripeptide,peptide
+tocopherol,antioxidant
+ferulic acid,antioxidant
+resveratrol,antioxidant
+camellia sinensis,antioxidant
+ubiquinone,antioxidant
+centella asiatica,soothing
+madecassoside,soothing
+asiaticoside,soothing
+allantoin,soothing
+bisabolol,soothing
+aloe barbadensis,soothing
+avena sativa,soothing
+colloidal oatmeal,soothing
+zinc oxide,uv_filter
+titanium dioxide,uv_filter
+avobenzone,uv_filter
+butyl methoxydibenzoylmethane,uv_filter
+octinoxate,uv_filter
+ethylhexyl methoxycinnamate,uv_filter
+octocrylene,uv_filter
+homosalate,uv_filter
+octisalate,uv_filter
+ethylhexyl salicylate,uv_filter
+phenoxyethanol,preservative
+paraben,preservative
+ethylhexylglycerin,preservative
+sodium benzoate,preservative
+potassium sorbate,preservative
+chlorphenesin,preservative
+methylisothiazolinone,sensitizer
+methylchloroisothiazolinone,sensitizer
+fragrance,fragrance
+parfum,fragrance
+\baroma\b,fragrance
+linalool,fragrance_allergen
+limonene,fragrance_allergen
+citronellol,fragrance_allergen
+geraniol,fragrance_allergen
+eugenol,fragrance_allergen
+coumarin,fragrance_allergen
+citral,fragrance_allergen
+benzyl benzoate,fragrance_allergen
+benzyl salicylate,fragrance_allergen
+hexyl cinnamal,fragrance_allergen
+lavandula,essential_oil
+mentha piperita,essential_oil
+peppermint,essential_oil
+eucalyptus,essential_oil
+melaleuca alternifolia,essential_oil
+tea tree,essential_oil
+rosmarinus officinalis,essential_oil
+citrus aurantium,essential_oil
+citrus limon,essential_oil
+citrus sinensis,essential_oil
+citrus bergamia,essential_oil
+alcohol denat,drying_alcohol
+sd alcohol,drying_alcohol
+\bethanol\b,drying_alcohol
+isopropyl alcohol,drying_alcohol
+cocos nucifera,comedogenic_oil
+coconut oil,comedogenic_oil
+isopropyl myristate,comedogenic_oil
+isopropyl palmitate,comedogenic_oil
+myristyl myristate,comedogenic_oil
+laureth-4,comedogenic_oil
+triticum vulgare,comedogenic_oil
+wheat germ,comedogenic_oil
+theobroma cacao,comedogenic_oil
+cocoa butter,comedogenic_oil
+acetylated lanolin,comedogenic_oil
+algae extract,comedogenic_oil
+sodium lauryl sulfate,harsh_surfactant
+sodium laureth sulfate,harsh_surfactant
+ammonium lauryl sulfate,harsh_surfactant
+dimethicone,silicone
+methicone,silicone
+siloxane,silicone
+papain,enzyme_exfoliant
+bromelain,enzyme_exfoliant
+alpha-arbutin,brightening
+\barbutin\b,brightening
+kojic acid,brightening
+tranexamic acid,brightening
+glycyrrhiza glabra,brightening
+licorice,brightening
+hydroquinone,brightening

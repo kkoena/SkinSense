@@ -1,0 +1,12 @@
+group_a,group_b,severity,reason,suggestion
+retinoid,aha,high,Both are strong exfoliating actives; together they raise irritation and barrier damage risk,Use the retinoid at night and the AHA on alternate nights
+retinoid,bha,high,Combining retinoids with salicylic acid increases dryness and irritation,Alternate nights or use BHA in the morning only
+retinoid,benzoyl_peroxide,high,Benzoyl peroxide can oxidise some retinoids and the pair is very drying,Use benzoyl peroxide in the morning and the retinoid at night
+vitamin_c,benzoyl_peroxide,medium,Benzoyl peroxide can oxidise vitamin C and reduce its effect,Use them at different times of day
+retinoid,vitamin_c,low,Can be irritating together for sensitive skin,Vitamin C in the morning and retinoid at night
+aha,bha,medium,Layering two acid exfoliants can over-exfoliate,Use one acid per routine or alternate days
+retinoid,retinoid,medium,Doubling up retinoids increases irritation without added benefit,Keep one retinoid product
+aha,pha,low,Stacking acid exfoliants may over-exfoliate sensitive skin,Use one acid per routine
+bha,vitamin_c,low,Both are acidic actives and can sting or dry the skin when layered together,Use vitamin C in the morning under sunscreen and salicylic acid at night
+aha,vitamin_c,low,Both are acidic actives and can sting or irritate when layered together,Use vitamin C in the morning and the AHA at night
+benzoyl_peroxide,aha,medium,Two strong actives together can dry and irritate the skin,Use benzoyl peroxide in the morning and the AHA at night

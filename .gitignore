@@ -1,0 +1,35 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+.env
+data/raw/*
+!data/raw/.gitkeep
+data/simulated/
+data/synthetic/
+data/skin_images/
+models/*
+!models/.gitkeep
+reports/*
+!reports/.gitkeep
+cloudflared
+*.log
+
+# ship the pre-trained demo so the ML works right after unzipping
+!models/demo_bundle.joblib
+# the model trained on the real Sephora + Nykaa data
+!models/skinsense_bundle.joblib
+!reports/demo/
+!reports/demo/**
+
+# extra catalogues you compile are yours to share or not
+# data/extra/*.csv
+
+# user accounts (emails + password hashes): never commit
+data/users.db
+data/users.db-*
+data/raw_india/
+data/lookups/image_lookup_log.csv
+
+# stray copy from an earlier unzip
+/SkinSense/

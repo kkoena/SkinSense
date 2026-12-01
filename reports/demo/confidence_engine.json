@@ -1,0 +1,59 @@
+{
+  "risk_coverage": [
+    {
+      "coverage": 1.0,
+      "accuracy": 0.6717398269785325,
+      "auroc": 0.6214070344933743
+    },
+    {
+      "coverage": 0.9,
+      "accuracy": 0.7019761438490297,
+      "auroc": 0.6092061393002235
+    },
+    {
+      "coverage": 0.8,
+      "accuracy": 0.7364310034047666,
+      "auroc": 0.6056205193461419
+    },
+    {
+      "coverage": 0.7,
+      "accuracy": 0.767681391622797,
+      "auroc": 0.5929494939819729
+    },
+    {
+      "coverage": 0.6,
+      "accuracy": 0.8146862483311081,
+      "auroc": 0.5825724941724941
+    },
+    {
+      "coverage": 0.5,
+      "accuracy": 0.8548542133931433,
+      "auroc": 0.574800624770305
+    }
+  ],
+  "by_confidence_level": {
+    "High": {
+      "n": 3730,
+      "accuracy": 0.8168900804289544
+    },
+    "Medium": {
+      "n": 2423,
+      "accuracy": 0.46223689640940985
+    },
+    "Low": {
+      "n": 89,
+      "accuracy": 0.29213483146067415
+    }
+  },
+  "abstain_rate": 0.03973085549503364,
+  "accuracy_answered": 0.6728395061728395,
+  "accuracy_abstained": 0.6451612903225806,
+  "auroc_std_predicts_error": 0.6117111451526791,
+  "reason_counts": {
+    "none": 2939,
+    "Borderline prediction": 2161,
+    "Limited reviews": 1586,
+    "Prediction is unstable across models": 353,
+    "Formulation differs from the training data": 159
+  }
+}

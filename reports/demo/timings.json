@@ -1,0 +1,12 @@
+{
+  "M1_data_prep_s": 0.54,
+  "M2_suitability_s": 9.74,
+  "M3_explain_s": 3.81,
+  "M4_cosmetovigilance_s": 1.32,
+  "Review_NLP_s": 3.91,
+  "M5_recommender_s": 2.83,
+  "Decision_support_s": 18.35,
+  "M8_fairness_s": 0.04,
+  "bundle_s": 0.88,
+  "total_s": 41.42
+}

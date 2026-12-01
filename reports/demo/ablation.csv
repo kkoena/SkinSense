@@ -1,0 +1,6 @@
+features,n_features,test_auroc
+skin type only,4,0.5222858368457509
+price + brand + category,8,0.5397132380792848
+function groups only,34,0.632662616256872
+ingredients only (groups + INCI),117,0.6372759183217661
+all features,121,0.6371109554228558

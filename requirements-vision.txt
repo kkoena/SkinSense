@@ -1,0 +1,5 @@
+# skin image model (M6) - install on a GPU runtime (Colab T4)
+torch>=2.1
+torchvision>=0.16
+timm>=0.9
+grad-cam>=1.5

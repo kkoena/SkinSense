@@ -1,0 +1,10 @@
+# Exact versions used to build the bundled demo models (models/demo_bundle.joblib).
+# Optional: `pip install -r requirements-lock.txt` to load them without retraining.
+# With other versions, `python run.py demo` retrains automatically (~1 min).
+# Built with Python 3.13
+scikit-learn==1.9.1
+numpy==2.5.3
+pandas==3.0.5
+scipy==1.18.1
+joblib==1.6.0
+networkx==3.7

@@ -1,0 +1,6 @@
+{
+  "auroc_gap": 0.09242614885203626,
+  "worst_group": "deep",
+  "best_group": "mediumTan",
+  "ece_gap": 0.026529940964914848
+}

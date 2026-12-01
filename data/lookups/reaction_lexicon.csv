@@ -1,0 +1,24 @@
+pattern,reaction_type
+broke me out,breakout
+breaking me out,breakout
+breakouts?,breakout
+broken out,breakout
+\bbreak(ing|s)? out\b,breakout
+\bbroke out\b,breakout
+\bbumps\b,breakout
+\bwhiteheads?\b,breakout
+\bpimples?\b,breakout
+\bzits?\b,breakout
+clogged (my )?pores,breakout
+\bcystic\b,breakout
+\brash(es)?\b,irritation
+\bburn(ed|ing|s)?\b,irritation
+\bsting(ing|s)?\b,irritation
+\bitch(y|ing|iness)?\b,irritation
+irritat(ed|ion|ing)\b,irritation
+\bredness\b,irritation
+\bhives\b,allergy
+allergic,allergy
+\bswell(ing|ed)?\b,allergy
+\bpeel(ing)?\b,dryness
+\bflak(y|ing)\b,dryness

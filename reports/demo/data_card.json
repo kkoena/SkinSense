@@ -1,0 +1,26 @@
+{
+  "raw_products": 1260,
+  "raw_reviews": 36197,
+  "skincare_products_with_ingredients": 1200,
+  "modelling_reviews": 31979,
+  "recommend_rate": 0.8361,
+  "skin_type_counts": {
+    "combination": 10827,
+    "oily": 7571,
+    "dry": 7185,
+    "normal": 6396
+  },
+  "skin_tone_missing_pct": 10.08,
+  "n_ingredient_features": 82,
+  "n_function_groups": 29,
+  "leaky_columns_removed": [
+    "rating",
+    "loves_count",
+    "reviews",
+    "helpfulness",
+    "total_feedback_count",
+    "total_neg_feedback_count",
+    "total_pos_feedback_count",
+    "value_price_usd"
+  ]
+}

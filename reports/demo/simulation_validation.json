@@ -1,0 +1,14 @@
+{
+  "reaction_signals": {
+    "true_effects_tested": 12,
+    "recovered": 11,
+    "recall": 0.9166666666666666,
+    "false_signals_on_null_groups": 0,
+    "null_pairs_tested": 12
+  },
+  "suitability_effects": {
+    "pairs": 47,
+    "spearman_true_vs_estimated": 0.7604952258219018,
+    "sign_agreement_on_strong_effects": 0.9285714285714286
+  }
+}

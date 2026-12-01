@@ -1,0 +1,21 @@
+{
+  "nodes": {
+    "skin_profile": 4,
+    "product": 1200,
+    "category": 7,
+    "ingredient": 82,
+    "function": 22,
+    "reaction": 1
+  },
+  "edges": {
+    "BELONGS_TO_CATEGORY": 1200,
+    "CONTAINS": 16417,
+    "SIMILAR_TO": 6000,
+    "HAS_FUNCTION": 70,
+    "ASSOCIATED_WITH_REACTION_REPORTS": 32,
+    "PREFERENCE_ASSOCIATION": 29
+  },
+  "products_with_any_function_pct": 100.0,
+  "ingredient_occurrences_mapped_pct": 68.8,
+  "similar_same_category_rate": 0.981
+}

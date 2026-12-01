@@ -1,0 +1,4 @@
+method,constraint_satisfaction,requirements_met,mean_utility,mean_cost_inr,category_coverage,mean_steps,mean_p_suitable,share_of_optimal_utility
+greedy,1.0,0.788,1.121,6598.688,0.902,2.65,0.923,0.689
+milp,1.0,0.962,1.634,6403.675,0.988,3.862,0.924,1.0
+popularity,1.0,0.775,1.153,6348.488,0.908,2.862,0.908,0.714
