@@ -7,11 +7,13 @@ It does not diagnose skin or guarantee product safety. It learns preference patt
 
 > 4th-year capstone · Machine Learning · Not medical advice
 
+**Live demo:** https://skinsense-jxymvmxb2ch3b8tgozufzm.streamlit.app/ (free hosting sleeps when idle; the first load can take a minute)
+
 ---
 
 ## Run it (no dataset needed)
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # requirements.txt is the lean list used by the live app
 python run.py demo          # simulate → train everything (~1 min) → open the app
 ```
 On Windows, double-click **`run_demo.bat`**; on macOS/Linux run **`./run_demo.sh`**. For real data, put the Kaggle CSVs in `data/raw/` and run `python run.py train --data-dir data/raw`; the app switches to that model automatically.
