@@ -124,8 +124,6 @@ def test_app_runs_end_to_end(bundle, monkeypatch):
     img = np.clip(np.full((300, 240, 3), (210, 160, 130), np.float32)
                   + np.random.default_rng(0).normal(0, 12, (300, 240, 3)), 0, 255).astype(np.uint8)
     buf = io.BytesIO(); Image.fromarray(img).save(buf, format="PNG"); buf.seek(0)
-    pages = ["For you", "Product check", "Compare", "Dupes", "Routine builder", "My feedback", "Ingredients",
-             "Ask SkinSense", "Insights", "Simulation lab", "Skin scan"]
     monkeypatch.setenv("SKINSENSE_USERS_DB", str(out / "users_e2e.db"))
     state = {"guest": True}
 
@@ -154,15 +152,10 @@ def test_app_runs_end_to_end(bundle, monkeypatch):
     assert state["page_s"] == "Check a product" and state["check"] == det.replace("s_det_", "")
     for pg in ["My routine", "Ask SkinSense", "Skin scan"]:
         run({"page_s": pg, "chat": "What is niacinamide?"})
-    # Expert mode: every page
-    for pg in pages:
-        st = run({"expert": True, "page": pg, "chat": "I have oily skin. Recommend a serum.", "upload": buf})
-    st = run({"expert": True, "page": pages[1]})
-    assert any(c[0] == "metric" for c in st.calls)
-    st = run({"expert": True, "page": pages[0]})
-    view = next(c[2] for c in st.calls if c[0] == "button" and str(c[2]).startswith("fy_view_"))
-    run({"expert": True, ("button", view): True})
-    assert state["page"] == pages[1] and state["check"] == view.replace("fy_view_", "")
+    # Expert mode was removed: there is no toggle, and research pages are never shown
+    st = run({"expert": True})
+    assert not any(c[0] == "toggle" for c in st.calls)
+    assert all("Simulation lab" not in str(c) for c in st.calls)
 
 
 # ----------------------------------------------------------------------------- v3 modules

@@ -36,18 +36,6 @@ def html(block: str):
 
 html(T.CSS)
 
-PERSONAS = {
-    "Custom": None,
-    "Riya · oily, acne-prone · ₹4,000": dict(skin_type="oily", sensitive=False, budget=4000,
-        q="Build me a 4 step routine without fragrance for Delhi winter."),
-    "Arjun · dry, sensitive · ₹5,000": dict(skin_type="dry", sensitive=True, budget=5000,
-        q="My skin is dry and sensitive. Suggest a gentle serum."),
-    "Meera · combination · ₹8,000 · anti-ageing": dict(skin_type="combination", sensitive=False, budget=8000,
-        q="What is retinol?"),
-    "Kabir · normal · ₹2,500 · minimal routine": dict(skin_type="normal", sensitive=False, budget=2500,
-        q="I'm normal skin, looking for a cheap cleanser for the monsoon."),
-}
-CONF_ICON = {"High": "", "Medium": "", "Low": ""}
 
 # ------------------------------------------------------------------ loading
 bundle_path = default_bundle()
@@ -111,7 +99,7 @@ except Exception as load_error:          # e.g. bundle saved with different libr
     st.rerun()
 ss = st.session_state
 ss.setdefault("skin_type", "oily"); ss.setdefault("sensitive", False); ss.setdefault("budget", 4000)
-ss.setdefault("chat", []); ss.setdefault("persona", "Custom")
+ss.setdefault("chat", [])
 if "advisor" not in ss or ss.get("advisor_bundle") != str(bundle_path):
     ss.advisor = Advisor(E); ss.advisor_bundle = str(bundle_path)
     ss.fb_profile = E.new_profile()
@@ -125,7 +113,6 @@ options = sorted(labels, key=lambda p: labels[p])
 photo_options = [] if E.is_demo else [p_ for p_ in options if E.has_photo(p_)]
 n_with_photo = len(photo_options)
 categories = sorted(E.products["secondary_category"].unique())
-groups_all = sorted(c[4:] for c in E.product_features.columns if c.startswith("fg__"))
 
 
 # ------------------------------------------------------------------ accounts (sign up / log in)
@@ -214,7 +201,7 @@ def do_logout():
         st.query_params.pop("session", None)
     except Exception:
         pass
-    keep_keys = {"expert"}
+    keep_keys = set()
     for k in list(ss.keys()):
         if k not in keep_keys:
             del ss[k]
@@ -276,6 +263,10 @@ def nice(g: str) -> str:
     return g.replace("_", " ")
 
 
+def _open_admin():
+    ss.page_s = "Admin"
+
+
 # ------------------------------------------------------------------ sidebar
 with st.sidebar:
     html('<div class="ss-logo">skin<i>sense</i></div>')
@@ -291,23 +282,12 @@ with st.sidebar:
     if E.is_demo:
         st.warning("**DEMO MODE**: simulated catalogue with fictional brands. "
                    "Train on Kaggle data for real results.")
-    expert = st.toggle("Expert mode", key="expert",
-                       help="Show all analysis pages, model metrics and research tools (for demos and evaluation).")
-    if expert:
-        persona = st.selectbox("Try a persona", list(PERSONAS), key="persona")
-        if PERSONAS[persona] and ss.get("_applied") != persona:
-            p = PERSONAS[persona]
-            ss.skin_type, ss.sensitive, ss.budget = p["skin_type"], p["sensitive"], p["budget"]
-            ss._applied = persona
-        ss.skin_type = st.selectbox("Skin type (self-reported)", C.SKIN_TYPES,
-                                    index=C.SKIN_TYPES.index(ss.skin_type))
-        ss.sensitive = st.checkbox("Sensitive skin", value=ss.sensitive)
-        ss.budget = int(st.number_input("Budget (₹)", 200, 50000, int(ss.budget), step=100))
-    else:
-        persona = "Custom"
-        st.markdown(f"**Your profile**  \nSkin type: {ss.skin_type.title()}" + (" · sensitive" if ss.sensitive else "")
-                    + f"  \nBudget: up to ₹{int(ss.budget):,} per product")
-        st.caption("Change these on the Get started page.")
+    if is_admin(ss.get("user")):
+        st.button("Open admin portal", type="primary", key="btn_admin", on_click=_open_admin,
+                  use_container_width=True)
+    st.markdown(f"**Your profile**  \nSkin type: {ss.skin_type.title()}" + (" · sensitive" if ss.sensitive else "")
+                + f"  \nBudget: up to ₹{int(ss.budget):,} per product")
+    st.caption("Change these on the Get started page.")
     n_fb = len(ss.fb_profile.feedback)
     st.caption(f"Personalisation: {n_fb} rating(s)")
     ss.advisor.profile.update({"skin_type": ss.skin_type, "sensitive": ss.sensitive, "budget_inr": ss.budget,
@@ -318,7 +298,6 @@ with st.sidebar:
     st.caption("SkinSense predicts consumer preference patterns from reviews. It does not diagnose skin "
                "or guarantee safety. Consult a dermatologist for skin conditions.")
 
-expert = ss.get("expert", False)
 html(T.marquee(["explainable skincare intelligence", "preference match from real reviews",
                   "confidence on every answer", "routine optimiser", "cosmetovigilance signals",
                   "not medical advice"]))
@@ -327,10 +306,7 @@ html(T.nav(E.is_demo))
 SIMPLE_PAGES = ["Get started", "Skin scan", "Check a product", "My routine", "Ask SkinSense"]
 START, SCHECK, SROUTINE = SIMPLE_PAGES[0], SIMPLE_PAGES[2], SIMPLE_PAGES[3]
 ss.setdefault("page_s", START)
-PAGES = ["For you", "Product check", "Compare", "Dupes", "Routine builder", "My feedback", "Ingredients",
-         "Ask SkinSense", "Insights", "Simulation lab", "Skin scan"]
-FOR_YOU, CHECK, COMPARE, DUPES, ROUTINE, FEEDBACK, INGREDIENTS, ASK, INSIGHTS, SIMLAB, SCAN = PAGES
-ss.setdefault("page", FOR_YOU)
+SCAN, ASK = SIMPLE_PAGES[1], SIMPLE_PAGES[4]
 
 # Streamlit drops a widget's value when a page that doesn't show it runs. Keep a shadow copy
 # ("_p_<key>") of cross-page selections and restore it before the widget is drawn again.
@@ -359,15 +335,6 @@ def keep(key: str, value):
 # ------------------------------------------------------------------ actions (run as callbacks, before rerun)
 
 
-def go(page_name: str, **state):
-    """Button callback: set widget state (e.g. the selected product) and open a page."""
-    def _cb():
-        for k, v in state.items():
-            setp(k, v)
-        ss.page = page_name
-    return _cb
-
-
 def go_s(page_name: str, **state):
     """Simple-mode navigation callback."""
     def _cb():
@@ -383,14 +350,6 @@ def add_to_routine(pid: str):
         if pid not in cur:
             setp("routine", cur + [pid])
         ss._toast = f"Added {labels[pid]} to your routine"
-    return _cb
-
-
-def add_to_compare(pid: str):
-    def _cb():
-        cur = [p for p in getp("compare_sel") if p != pid]
-        setp("compare_sel", ([pid] + cur)[:4])
-        ss.page = COMPARE
     return _cb
 
 
@@ -459,26 +418,20 @@ if ss.get("_toast"):
 
 def _keep_page():
     # clicking the active pill would deselect it; stay on the last page instead
-    if ss.get("page") is None:
-        ss.page = ss.get("_last_page", FOR_YOU)
     if ss.get("page_s") is None:
         ss.page_s = ss.get("_last_page_s", START)
 
 
 ADMIN = "Admin"
-nav_key, nav_pages = ("page", PAGES) if expert else ("page_s", SIMPLE_PAGES)
+nav_key, nav_pages = "page_s", list(SIMPLE_PAGES)
 if is_admin(ss.get("user")):
     nav_pages = nav_pages + [ADMIN]
 if hasattr(st, "pills"):          # Streamlit >= 1.40: real pill buttons
     page = st.pills("Navigate", nav_pages, key=nav_key, on_change=_keep_page, label_visibility="collapsed")
 else:
     page = st.radio("Navigate", nav_pages, key=nav_key, horizontal=True, label_visibility="collapsed")
-if expert:
-    page = page or ss.get("_last_page", FOR_YOU)
-    ss._last_page = page
-else:
-    page = page or ss.get("_last_page_s", START)
-    ss._last_page_s = page
+page = page or ss.get("_last_page_s", START)
+ss._last_page_s = page
 
 
 # ================================================================== ADMIN PORTAL
@@ -880,316 +833,12 @@ if page == SROUTINE:
     else:
         st.caption("Nothing saved yet. Use Add to routine on any product, or save a routine above.")
 
-# ================================================================== EXPERT MODE PAGES
-# ------------------------------------------------------------------ For you
-if page == FOR_YOU:
-    html(T.hero(ss.skin_type + (" sensitive" if ss.sensitive else ""), len(E.products)))
-    c1, c2, c3 = st.columns([1, 1, 2])
-    cat = c1.selectbox("Category", ["All"] + categories)
-    n_show = c2.selectbox("Show", [4, 8, 12], index=1)
-    personalised = bool(ss.fb_profile.feedback)
-    c3.caption("Personalised with your ratings" if personalised else
-               "Rate products in My feedback to personalise these picks.")
-    df = E.personalized_picks(ss.fb_profile, ss.skin_type, None if cat == "All" else cat, ss.budget, n=n_show)
-    if len(df):
-        with st.container():
-            html(T.plum_open("Your perfect matches", "perfect",
-                             f"Top {len(df)} for {ss.skin_type} skin within ₹{ss.budget:,}"
-                             + (" · personalised" if personalised else "")))
-            per_row = 4
-            items = list(df.iterrows())
-            for r0 in range(0, len(items), per_row):
-                cols = st.columns(per_row)
-                for j, (p, r) in enumerate(items[r0:r0 + per_row]):
-                    with cols[j]:
-                        html(T.product_card({"name": E.products.loc[p, "product_name"], "brand": E.products.loc[p, "brand_name"],
-                                             "category": r.secondary_category, "price_inr": r.price_inr,
-                                             "match": r.personal}, r0 + j, "top pick" if r0 + j == 0 else None,
-                                            E.image_src(p)))
-                        b1, b2, b3 = st.columns(3)
-                        b1.button("View", key=f"fy_view_{p}", type="primary", on_click=go(CHECK, check=p))
-                        b2.button("Dupes", key=f"fy_dupe_{p}", on_click=go(DUPES, dupe=p))
-                        b3.button("Add", key=f"fy_add_{p}", on_click=add_to_routine(p), help="Add to my routine")
-        conf = E.suitability.set_index(["product_id", "skin_type"])["confidence"]
-        with st.expander("Details: confidence and general rank"):
-            show = pd.DataFrame({
-                "Product": df["product"], "Category": df["secondary_category"],
-                "Price (₹)": df["price_inr"].round().astype(int),
-                "Preference match": df["personal"].map(pct), "General rank": df["general_rank"],
-                "Confidence": [f"{conf.get((p, ss.skin_type), '')}"
-                               for p in df.index]})
-            st.dataframe(show, hide_index=True)
-    else:
-        st.info("No confident picks within your budget; try raising it.")
-    html(T.split_promo())
-    st.caption("Ranked by calibrated preference match for your skin type (personalised if you gave feedback). "
-               "Products with a high reaction-report rate for your skin type are excluded.")
-
-# ------------------------------------------------------------------ Product Check
-if page == CHECK:
-    html(T.section("Will it match your skin?", "match", eyebrow="product check"))
-    pid = keep("check", st.selectbox("Product", options, format_func=lambda p: labels[p], key="check"))
-    s = E.predict_suitability(pid, ss.skin_type)
-    ex = E.explain_prediction(pid, ss.skin_type)
-    rk = E.get_reaction_risk(pid, ss.skin_type)
-    val = E.value(pid)
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric(f"Preference match ({ss.skin_type})", "Not enough evidence" if s["abstain"] else pct(s["p_suitable"]))
-    if s.get("confidence"):
-        c1.caption(f"Confidence: **{s['confidence']}**"
-                   + (f" ({s['confidence_reasons']})" if s.get("confidence_reasons") else ""))
-    c2.metric("Price", f"₹{s['price_inr']:,}",
-              f"₹{val['price_per_10ml_inr']:.0f} / 10 mL · {val.get('value_label', '')}" if "price_per_10ml_inr" in val else None,
-              delta_color="off")
-    c3.metric("Reaction reports", str(rk.get("risk_level", "unknown")).title(),
-              f"{rk['reaction_rate_pct']}% vs {rk['category_rate_pct']}% similar" if "reaction_rate_pct" in rk else None,
-              delta_color="inverse")
-    best = E.best_skin_types(pid)
-    c4.metric("Best matched skin type", max(best, key=best.get).title(), pct(max(best.values())))
-    a1, a2, a3, a4, a5 = st.columns(5)
-    a1.button("Find dupes", on_click=go(DUPES, dupe=pid))
-    a2.button("Add to routine", on_click=add_to_routine(pid))
-    a3.button("Compare", on_click=add_to_compare(pid))
-    a4.button("Worked for me", on_click=rate(pid, "worked"))
-    a5.button("Not for me", on_click=rate(pid, "didnt_meet"))
-
-    left, right = st.columns(2)
-    with left:
-        st.subheader("Why? (model-estimated associations)")
-        drv = pd.DataFrame(ex.get("drivers", []))
-        if not drv.empty:
-            drv = drv[drv["effect_pp"].abs() >= 0.3]
-        if drv.empty:
-            st.caption("No single ingredient group moves this prediction much.")
-        else:
-            st.bar_chart(drv.set_index("ingredient_group")["effect_pp"], horizontal=True)
-            for d in drv.itertuples():
-                st.write(f"{'Raises' if d.effect_pp > 0 else 'Lowers'} the score: without **{nice(d.ingredient_group)}** the model "
-                         f"would estimate **{d.suitability_without_it:.0f}%** (now {ex['p_suitable']:.0%}).")
-            st.caption("What-if estimates from the model, not causal effects of the ingredient.")
-        st.subheader("Evidence confidence")
-        if s.get("confidence"):
-            st.write(f"**{s['confidence']}** "
-                     f"(score {s.get('confidence_score', 0):.2f}) · based on **{s.get('evidence_reviews', 0)}** reviews")
-            for reason in [r for r in (s.get("confidence_reasons") or "").split("; ") if r]:
-                st.write(f"- {reason}")
-    with right:
-        st.subheader("What reviewers say")
-        rp = E.review_profile(pid)
-        if rp["aspects"]:
-            asp = pd.DataFrame(rp["aspects"])
-            st.dataframe(pd.DataFrame({
-                "Aspect": asp["aspect"].str.title(), "Mentioned in": asp["mention_rate"].map(pct),
-                "Sentiment": asp["sentiment"].map(lambda v: "–" if v is None or pd.isna(v) else
-                                                  ("Positive" if v > .2 else "Negative" if v < -.2 else "Mixed") + f" ({v:+.2f})"),
-                "Example": asp["quote"].fillna("")}), hide_index=True)
-        else:
-            st.caption(rp.get("note", "Not enough reviews"))
-        st.subheader("Reaction evidence")
-        if rk.get("signalled_ingredient_groups"):
-            st.write("Ingredient groups with a statistical reaction-report signal: **" + ", ".join(
-                sorted({nice(g["group"]) for g in rk["signalled_ingredient_groups"]})) + "**")
-        for t in rk.get("review_evidence", [])[:2]:
-            st.markdown(f"> {t}")
-        with st.expander("Ingredients (INCI)"):
-            inci = E.products.loc[pid, "inci"] if "inci" in E.products else []
-            st.write(", ".join(inci) if len(inci) else "n/a")
-
-# ------------------------------------------------------------------ Compare
-if page == COMPARE:
-    html(T.section("Compare side by side", "side by side", eyebrow="compare"))
-    sel = keep("compare_sel", st.multiselect("Pick 2-4 products", options, max_selections=4, key="compare_sel",
-                                             format_func=lambda p: labels[p]))
-    if len(sel) >= 2:
-        st.dataframe(E.compare(sel, ss.skin_type), hide_index=True)
-        oc = st.columns(len(sel))
-        for c_, p_ in zip(oc, sel):
-            c_.button(f"Open {E.products.loc[p_, 'product_name'][:28]}", key=f"cmp_open_{p_}",
-                      on_click=go(CHECK, check=p_))
-        st.subheader("Formulation comparison (first two)")
-        fc = E.compare_formulations(sel[0], sel[1])
-        a, b, c = st.columns(3)
-        a.metric("Ingredient overlap (Jaccard)", f"{fc['jaccard']:.2f}")
-        b.metric("Concentration-weighted similarity", f"{fc['weighted_similarity']:.2f}")
-        c.metric("Shared functions", len(fc.get("shared_functions", [])))
-        x, y = st.columns(2)
-        x.write(f"**Only in {fc['first']}**: " + (", ".join(fc["only_in_first"]) or "–"))
-        x.write("Functions: " + (", ".join(map(nice, fc.get("functions_only_in_first", []))) or "–"))
-        y.write(f"**Only in {fc['second']}**: " + (", ".join(fc["only_in_second"]) or "–"))
-        y.write("Functions: " + (", ".join(map(nice, fc.get("functions_only_in_second", []))) or "–"))
-        if fc.get("graph", {}).get("shared_ingredients"):
-            st.caption("Shared ingredients (knowledge graph): " + ", ".join(fc["graph"]["shared_ingredients"]))
-        st.caption(fc["note"])
-
-# ------------------------------------------------------------------ Dupes
-if page == DUPES:
-    html(T.section("Same vibe, smaller price", "smaller price", eyebrow="dupes"))
-    pid = keep("dupe", st.selectbox("Product", options, format_func=lambda p: labels[p], key="dupe"))
-    d = E.find_dupes(pid, ss.skin_type, k=5, max_price_inr=ss.budget)
-    st.write(f"Original: **{d['original']}** · ₹{d['original_price_inr']:,} · "
-             f"{pct(d['original_p_suitable'])} preference match for {ss.skin_type} skin")
-    if d["dupes"]:
-        df = pd.DataFrame(d["dupes"])
-        df["Why similar"] = [", ".join(E.explain_similarity(pid, x)["shared_functions"][:4]) for x in df["product_id"]]
-        df = df.drop(columns="product_id")
-        df["p_suitable"] = df["p_suitable"].map(pct)
-        df.columns = ["Product", "Price (₹)", "You save (₹)", "Ingredient similarity", "Preference match", "Shared functions"]
-        st.dataframe(df, hide_index=True)
-        st.success(f"Best saving: ₹{max(x['saves_inr'] for x in d['dupes']):,}")
-        for x in d["dupes"]:
-            q1, q2, q3, q4 = st.columns([4, 1, 1, 1])
-            q1.write(f"**{x['product']}** · ₹{x['price_inr']:,} · saves ₹{x['saves_inr']:,}")
-            q2.button("View", key=f"dp_view_{x['product_id']}", on_click=go(CHECK, check=x["product_id"]))
-            q3.button("Compare", key=f"dp_cmp_{x['product_id']}",
-                      on_click=go(COMPARE, compare_sel=[pid, x["product_id"]]))
-            q4.button("Add to routine", key=f"dp_add_{x['product_id']}", on_click=add_to_routine(x["product_id"]))
-    else:
-        st.info("No cheaper close matches within your budget.")
-
-# ------------------------------------------------------------------ Routine Builder
-if page == ROUTINE:
-    html(T.section("Build your perfect routine", "perfect", eyebrow="routine builder",
-                   sub="It's as easy as 1, 2, 3: set a budget, pick what you need, and the optimiser does the rest."))
-    st.caption("Maximises predicted preference match under your constraints with an exact integer program. "
-               "Preference optimisation, not medical advice.")
-    c1, c2, c3 = st.columns(3)
-    budget = c1.number_input("Routine budget (₹)", 500, 100000, int(ss.budget), step=250)
-    steps = c1.slider("Max steps", 1, 7, 4)
-    req = c2.multiselect("Must include", categories,
-                         default=[c for c in ["Cleansers", "Moisturizers", "Sunscreen"] if c in categories])
-    excl = c2.multiselect("Avoid ingredient groups", groups_all,
-                          default=["fragrance"] if ss.sensitive else [], format_func=nice)
-    owned = keep("owned", c3.multiselect("Products I already own", options, format_func=lambda p: labels[p],
-                                         key="owned"))
-    use_fb = c3.checkbox("Use my feedback", value=bool(ss.fb_profile.feedback))
-    r = E.build_routine(ss.skin_type, budget, steps, req, excl, owned, ss.sensitive,
-                        ss.fb_profile if use_fb else None, compare=True)
-    if r["steps"]:
-        st.dataframe(pd.DataFrame([{"Step": i + 1, "When": x["when"], "Category": x["category"],
-                                    "Product": x["product"] + (" (owned)" if x["owned"] else ""),
-                                    "Price (₹)": x["price_inr"], "Preference match": pct(x["p_suitable"]),
-                                    "Reaction reports": x["risk_level"]}
-                                   for i, x in enumerate(r["steps"])]), hide_index=True)
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Total cost", f"₹{r['total_cost_inr']:,}", f"of ₹{int(budget):,}", delta_color="off")
-    m2.metric("All hard constraints", "Satisfied" if r["feasible"] else "Violated")
-    m3.metric("Required categories", "All covered" if not r["missing_required"] else
-              "Missing: " + ", ".join(r["missing_required"]))
-    g = r.get("greedy_comparison", {})
-    m4.metric("vs greedy heuristic", f"{r['total_utility']:.2f} utility", f"greedy {g.get('total_utility', 0):.2f}",
-              delta_color="off")
-    if r["steps"]:
-        k1, k2 = st.columns(2)
-        k1.button("Use as my current routine", type="primary", on_click=use_routine([x["product_id"] for x in r["steps"]]))
-        txt = (f"SkinSense routine for {ss.skin_type} skin (budget Rs {int(budget):,})\n\n" + "\n".join(
-            f"{i + 1}. [{x['when']}] {x['product']} ({x['category']}) - Rs {x['price_inr']:,} - "
-            f"{x['p_suitable']:.0%} preference match" for i, x in enumerate(r["steps"]))
-            + f"\n\nTotal: Rs {r['total_cost_inr']:,}\nPreference optimisation from review data, not medical advice.\n")
-        k2.download_button("Download routine (.txt)", txt, file_name="skinsense_routine.txt")
-    with st.expander("Constraint checks"):
-        st.json(r["constraints"])
-    scr = r["screening"]
-    st.subheader("Routine screening")
-    st.write(f"Level: **{scr['level']}** · {scr['active_products']} active product(s) · "
-             f"{scr['exfoliating_products']} exfoliating")
-    for n in scr["notes"]:
-        st.write(f"- {n}")
-    st.caption(scr["disclaimer"])
-
-    st.subheader("Check my current routine")
-    routine = keep("routine", st.multiselect("Products in your current routine", options,
-                                             format_func=lambda p: labels[p], key="routine"))
-    ss.advisor.profile["routine"] = routine
-    discomfort = st.checkbox("I've noticed discomfort recently")
-    if len(routine) >= 2:
-        cr = E.check_routine(routine, ss.sensitive)
-        if not cr["issues"]:
-            st.success("No ingredient conflicts found.")
-        for i in cr["issues"]:
-            box = {"high": st.error, "medium": st.warning}.get(i["severity"], st.info)
-            box(f"**{nice(i['conflict'])}** ({i['severity']}): {' + '.join(i['products'])}\n\n"
-                f"{i['reason']}. Suggestion: {i['suggestion']}.")
-        sc = E.screen_routine(routine, discomfort)
-        for n in sc["notes"]:
-            st.write(f"- {n}")
-
-# ------------------------------------------------------------------ Feedback
-if page == FEEDBACK:
-    html(T.section("Tell us what worked", "worked", eyebrow="my feedback"))
-    st.caption("Tell SkinSense how products worked for you. It learns which ingredient function groups "
-               "you prefer (Bayesian updating) and re-ranks recommendations. Feedback records your "
-               "subjective experience, not a diagnosis of allergies or sensitivities.")
-    c1, c2, c3 = st.columns([3, 2, 1])
-    fpid = keep("fb_pid", c1.selectbox("Product you tried", options, format_func=lambda p: labels[p], key="fb_pid"))
-    kind = c2.selectbox("Experience", list(FEEDBACK_LABELS), format_func=lambda k: FEEDBACK_LABELS[k], key="fb_kind")
-    c3.button("Add", on_click=rate(fpid, kind))
-    if ss.fb_profile.feedback:
-        st.dataframe(pd.DataFrame([{"Product": labels.get(p, p), "Experience": FEEDBACK_LABELS[k]}
-                                   for p, k in ss.fb_profile.feedback]), hide_index=True)
-        w = ss.fb_profile.weights(E.groups_matrix)
-        w = w[w["weight"].abs() > 0.05].head(10)
-        if len(w):
-            st.subheader("What SkinSense learned about your preferences")
-            st.bar_chart(w.set_index("group")["weight"], horizontal=True)
-            st.caption("Positive = you tend to like products with this ingredient function; bars are uncertain "
-                       "until you add more feedback.")
-        b1, b2 = st.columns(2)
-        undo = b1.selectbox("Remove an item", [p for p, _ in ss.fb_profile.feedback],
-                            format_func=lambda p: labels.get(p, p), key="fb_undo")
-        if b1.button("Remove"):
-            ss.fb_profile.remove(undo); st.rerun()
-        if b2.button("Reset my profile"):
-            ss.fb_profile.reset(); st.rerun()
-    else:
-        st.info("No feedback yet: rankings use the general model for your skin type.")
-    fl = E.results.get("feedback_learning")
-    if fl:
-        st.subheader("Does it work? Offline simulation study")
-        st.line_chart(pd.DataFrame(fl).set_index("feedback_items")[["ndcg@10", "general_ndcg@10"]])
-        st.caption("NDCG@10 against simulated users' hidden preferences, as feedback accumulates.")
-
-# ------------------------------------------------------------------ Ingredient Explorer (KG)
-if page == INGREDIENTS:
-    html(T.section("What's inside matters", "inside", eyebrow="ingredient explorer"))
-    kg_stats = E.results.get("knowledge_graph", {})
-    if kg_stats:
-        st.caption(f"{sum(kg_stats['nodes'].values()):,} nodes · {sum(kg_stats['edges'].values()):,} edges · "
-                   f"{kg_stats['ingredient_occurrences_mapped_pct']}% of ingredient occurrences mapped to a function")
-    ing_nodes = sorted(n[2:] for n in E.kg.G if n.startswith("I:")) if E.kg else []
-    ing = st.selectbox("Ingredient", ing_nodes, index=ing_nodes.index("niacinamide") if "niacinamide" in ing_nodes else 0)
-    if ing:
-        info = E.ingredient_info(ing)
-        a, b = st.columns(2)
-        a.write(f"**Functions:** {', '.join(map(nice, info['functions'])) or 'not mapped'}")
-        a.write(f"**Found in:** {info['n_products']} products")
-        a.bar_chart(pd.Series(info["top_categories"]))
-        if info["preference_associations"]:
-            b.write("**Preference associations by skin type**")
-            b.dataframe(pd.DataFrame(info["preference_associations"]), hide_index=True)
-        if info["reaction_associations"]:
-            b.write("**Reaction-report associations**")
-            b.dataframe(pd.DataFrame(info["reaction_associations"]), hide_index=True)
-        b.caption(info["note"])
-    st.subheader("Find products by ingredient function")
-    f1, f2 = st.columns(2)
-    fn = f1.selectbox("Function", groups_all, format_func=nice)
-    fcat = f2.selectbox("Category", ["All"] + categories, key="kg_cat")
-    if E.kg:
-        hits = E.kg.products_with_function(fn, None if fcat == "All" else fcat)
-        tbl = pd.DataFrame([{"Product": labels.get(p, p), "Preference match": pct(E.suit(p, ss.skin_type)[0]),
-                             "Price (₹)": int(E.products.loc[p, "price_inr"])} for p in hits[:200]])
-        if len(tbl):
-            st.dataframe(tbl.sort_values("Preference match", ascending=False).head(15), hide_index=True)
-
+# ================================================================== ASK SKINSENSE AND SKIN SCAN
 # ------------------------------------------------------------------ Chat
 if page == ASK:
     html(T.section("Ask SkinSense anything", "anything", eyebrow="your skincare advisor"))
     st.caption("Answers come from SkinSense's models, ingredient knowledge and real reviews.")
-    if expert:
-        mode = "LLM + tools" if ss.advisor.client else "offline advisor (set LLM_API_KEY to use an LLM)"
-        st.caption(f"Mode: {mode}")
-    ex_q = [PERSONAS[persona]["q"]] if PERSONAS.get(persona) else []
-    ex_q += [f'Should I buy "{E.products.loc[options[0], "product_name"]}"? Any cheaper dupe?',
+    ex_q = [f'Should I buy "{E.products.loc[options[0], "product_name"]}"? Any cheaper dupe?',
              "Can I use retinol with my AHA toner?", "What is niacinamide?"]
     cols = st.columns(len(ex_q))
     clicked = None
@@ -1204,122 +853,13 @@ if page == ASK:
         ss.chat.append({"role": "user", "content": q})
         with st.chat_message("user"):
             st.markdown(q)
-        ss.advisor.simple = not expert
+        ss.advisor.simple = True
         res = ss.advisor.ask(q)
         with st.chat_message("assistant"):
             st.markdown(res["answer"])
-            if res["tool_calls"] and expert:
-                with st.expander(f"Evidence: {len(res['tool_calls'])} tool call(s)"):
-                    for c in res["tool_calls"]:
-                        st.write(f"`{c['tool']}` {c['args']}")
         ss.chat.append({"role": "assistant", "content": res["answer"]})
     if ss.chat and st.button("Clear chat"):
         ss.chat = []; ss.advisor = Advisor(E); st.rerun()
-
-# ------------------------------------------------------------------ Insights
-if page == INSIGHTS:
-    R = E.results
-    res = R["suitability"]
-    html(T.section("How well does it work?", "work?", eyebrow="insights"))
-    cal, unc, lr = res["skinsense_calibrated"], res["skinsense_uncalibrated"], res["baseline_logistic_regression"]
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("AUROC (unseen products)", f"{cal['auroc']:.3f}", f"{cal['auroc'] - lr['auroc']:+.3f} vs logistic reg.")
-    c2.metric("Calibration error (ECE)", f"{cal['ece']:.3f}", f"{cal['ece'] - unc['ece']:+.3f} after calibration",
-              delta_color="inverse")
-    conf = R.get("confidence") or {}
-    if conf:
-        rc = pd.DataFrame(conf["risk_coverage"])
-        c3.metric("Accuracy @ 100% → 50% coverage", f"{rc['accuracy'].iloc[0]:.1%} → {rc['accuracy'].iloc[-1]:.1%}")
-        c4.metric("Abstain rate", pct(conf["abstain_rate"]),
-                  f"answered {pct(conf['accuracy_answered'])} vs abstained {pct(conf['accuracy_abstained'])}", delta_color="off")
-    i1, i2 = st.columns(2)
-    with i1:
-        st.subheader("Model vs baselines")
-        rows = {k.replace("baseline_", "baseline: ").replace("skinsense_", "SkinSense "): v
-                for k, v in res.items() if isinstance(v, dict) and "auroc" in v}
-        st.dataframe(pd.DataFrame(rows).T[["auroc", "pr_auc_not_suitable", "ece", "brier"]].round(3))
-        st.subheader("Ablation: do ingredients matter beyond price & brand?")
-        st.bar_chart(pd.DataFrame(R["ablation"]).set_index("features")["test_auroc"], horizontal=True)
-    with i2:
-        if conf:
-            st.subheader("Evidence Confidence Engine: risk-coverage")
-            st.line_chart(rc.set_index("coverage")[["accuracy"]])
-            st.dataframe(pd.DataFrame(conf["by_confidence_level"]).T, )
-        eff = R.get("group_effects")
-        if eff is not None and not eff.empty:
-            st.subheader("Ingredient associations by skin type (pp)")
-            top = eff.abs().max(axis=1).sort_values(ascending=False).head(10).index
-            st.dataframe(eff.loc[top].round(1).style.background_gradient(cmap="RdYlGn", axis=None))
-    st.subheader("Review Intelligence NLP")
-    rn = R.get("review_nlp")
-    if rn:
-        k1, k2, k3 = st.columns(3)
-        k1.metric("Aspect macro-F1 (rules)", f"{rn['rules']['macro_f1']:.3f}")
-        k2.metric("Aspect macro-F1 (TF-IDF + LR)", f"{rn['ml_tfidf_logreg']['macro_f1']:.3f}")
-        k3.metric("Personal-reaction P / R", f"{rn['reaction_detector']['precision']:.2f} / {rn['reaction_detector']['recall']:.2f}")
-        st.dataframe(pd.DataFrame(rn["rules"]["per_aspect"]), hide_index=True)
-        if E.is_demo:
-            st.caption("Simulated reviews are template-based, so these scores are an upper bound. Annotate "
-                       "`reports/review_annotation_sample.csv` for a real benchmark.")
-    else:
-        st.caption("No gold labels: annotate `reports/review_annotation_sample.csv` to evaluate on real reviews.")
-    import json as _json
-    st.download_button("Download all evaluation results (.json)",
-                       _json.dumps({k: v for k, v in R.items() if k not in ("group_effects", "fairness")},
-                                   indent=2, default=str), file_name="skinsense_results.json")
-    st.subheader("Cosmetovigilance signals")
-    st.caption("ROR/PRR = crude disproportionality · MH OR = Mantel-Haenszel within product category "
-               "(adjusts confounding by indication) · q = Benjamini-Hochberg FDR. Associations, not causation.")
-    sig = E.signals[E.signals["signal"]][["group", "skin_type", "exposed_reports", "ROR", "PRR",
-                                          "MH_OR_within_category", "MH_low", "MH_high", "q_value_BH"]]
-    st.dataframe(sig.round(3), hide_index=True)
-    d1, d2 = st.columns(2)
-    if R.get("routine_optimizer"):
-        d1.subheader("Routine optimizer (random user scenarios)")
-        d1.dataframe(pd.DataFrame(R["routine_optimizer"]), hide_index=True)
-    d2.subheader("Dupe recommender (leave-one-out)")
-    d2.dataframe(pd.DataFrame(R["recommender"]).round(4), hide_index=True)
-    e1, e2 = st.columns(2)
-    if R.get("knowledge_graph"):
-        e1.subheader("Knowledge graph coverage")
-        e1.json(R["knowledge_graph"], expanded=False)
-    e2.subheader("Fairness by skin tone")
-    if R.get("fairness") is not None and len(R["fairness"]):
-        e2.dataframe(R["fairness"].round(3), hide_index=True)
-        if R.get("fairness_gap"):
-            gp = R["fairness_gap"]
-            e2.warning(f"AUROC gap {gp['auroc_gap']:.3f}: worst for **{gp['worst_group']}**, best for {gp['best_group']}.")
-
-# ------------------------------------------------------------------ Simulation Lab
-if page == SIMLAB:
-    html(T.section("Simulation lab", "lab", eyebrow="does it find the truth?"))
-    st.write("Demo data is simulated with **known ground truth**: planted ingredient effects, reaction risks, "
-             "confounding by indication, a fairness issue, aspect-tagged review sentences and hypothetical "
-             "statements. This tab checks whether SkinSense recovers them.")
-    sv = E.results.get("simulation_validation")
-    if sv:
-        rs = sv["reaction_signals"]
-        c1, c2, c3 = st.columns(3)
-        c1.metric("True reaction effects recovered", f"{rs['recovered']}/{rs['true_effects_tested']}", pct(rs["recall"]))
-        c2.metric("False signals on null ingredients", f"{rs['false_signals_on_null_groups']}/{rs['null_pairs_tested']}")
-        if "suitability_effects" in sv:
-            se = sv["suitability_effects"]
-            c3.metric("Effect recovery (Spearman ρ)", f"{se['spearman_true_vs_estimated']:.2f}",
-                      f"sign agreement {pct(se['sign_agreement_on_strong_effects'])}")
-    else:
-        st.info("This bundle was trained on real data (no ground truth).")
-    st.json(E.results.get("data_card", {}), expanded=False)
-    st.subheader("Re-run the simulation")
-    c1, c2, c3 = st.columns(3)
-    n_p = c1.slider("Products", 300, 3000, 1200, 100)
-    n_u = c2.slider("Users", 2000, 30000, 9000, 1000)
-    seed = c3.number_input("Seed", 0, 9999, 7)
-    if st.button("Simulate and retrain demo"):
-        from skinsense.demo import build_demo
-        with st.spinner("Simulating and retraining (about a minute)..."):
-            build_demo(n_p, n_u, int(seed), force=True)
-        get_engine.clear()
-        st.rerun()
 
 # ------------------------------------------------------------------ Skin Scan (experimental)
 if page == SCAN:
@@ -1341,8 +881,6 @@ if page == SCAN:
             tone = res["tone"]
             for note in res["quality"].get("notes", []):
                 st.info(note)
-            if expert:
-                st.caption(f"ITA skin-tone group: {tone['tone_group']} ({tone['ita_deg']:.0f}°), used only for fairness analysis.")
             if "prediction" in res:
                 pr = res["prediction"]; guess = pr["skin_type"]
                 st.metric("Suggested skin type (ViT)", guess.title(), f"{pr['confidence']:.0%} confidence")
@@ -1353,14 +891,11 @@ if page == SCAN:
             else:
                 h = res["heuristic"]; guess = h["skin_type"]
                 st.metric("Indicative skin type (heuristic)", guess.title())
-                if expert:
-                    st.write({k.title(): f"{v}/100" for k, v in h["scores"].items()})
                 c2.image(h["overlay"], caption="Detected shine")
             mapped = guess if guess in C.SKIN_TYPES else "normal"
             u1, u2 = st.columns(2)
             u1.button(f"Use '{mapped}' as my skin type", type="primary", on_click=set_skin(mapped))
-            if not expert:
-                u2.button("See my picks", key="scan_picks", on_click=go_s(START))
+            u2.button("See my picks", key="scan_picks", on_click=go_s(START))
             show_concerns(res, "scan_face")
 
 _save_account()

@@ -165,7 +165,7 @@ class Advisor:
         self.engine = engine
         self.profile = Profile()
         self.history: list[dict] = []
-        self.simple = True            # plain-language answers (Simple mode); Expert mode shows the numbers
+        self.simple = True            # plain-language answers for shoppers
         self.client = None
         key = os.getenv(C.LLM_API_KEY_ENV)
         if key:

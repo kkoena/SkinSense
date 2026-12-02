@@ -79,14 +79,16 @@ Modules new in v3: Confidence Engine, Review Intelligence, Routine Optimizer, Fe
 
 ---
 
-## Accounts, Simple mode and Expert mode
+## Accounts, pages and admin portal
 Opening the site shows **Log in / Create account** (or *Continue without an account*). Each account keeps its skin type,
 budget, routine and ratings in `data/users.db` (passwords stored only as salted PBKDF2-SHA256 hashes; the file is
 git-ignored). A refresh keeps you signed in for 30 days.
 
-**Simple mode** (default) has five pages; Get started asks 7 skin-type questions, can double-check them with a face photo (answers count most, since lighting can make skin look oily) and optionally asks age, sex and breakout pattern to flag breakouts that may be hormonal. Products can be filtered by brand origin: Indian, Korean or international brands sold in India. Check a product searches every product by name, brand or ingredient. The five pages are: **Get started** (skin type by answer, quiz or face photo; concern; product type;
-plain-language picks), **Skin scan**, **Check a product**, **My routine** and **Ask SkinSense**. Turn on **Expert mode** in the
-sidebar for every analysis page below.
+The app has five pages; Get started asks 7 skin-type questions, can double-check them with a face photo (answers count most, since lighting can make skin look oily) and optionally asks age, sex and breakout pattern to flag breakouts that may be hormonal. Products can be filtered by brand origin: Indian, Korean or international brands sold in India. Check a product searches every product by name, brand or ingredient. The five pages are: **Get started** (skin type by answer, quiz or face photo; concern; product type;
+plain-language picks), **Skin scan**, **Check a product**, **My routine** and **Ask SkinSense**.
+The account koenadargan897@gmail.com also gets an **Admin** page (users, sign-ups, popular products, delete and
+demo-user controls). Set `SKINSENSE_ADMIN_PASSWORD` (e.g. as a Streamlit Cloud secret) so the admin account is
+recreated after a server restart. 21 sample demo accounts are added on start-up (`SKINSENSE_DEMO_USERS=0` turns this off).
 
 ## Skin scan
 Upload a face photo: a quality gate (face found, light, sharpness measured at a fixed size on the face), a skin-type
@@ -131,7 +133,7 @@ How the Indian data is used:
   current price. Listed prices come from the datasets and may be out of date.
 - **Reviews:** real reviews (Sephora and Nykaa) under every product, same skin type first, mixing praise and criticism.
   Catalogue-only products (Purplle) say "No reviews yet".
-- **Real photos only:** with real data, Simple mode shows only products that have a real photo (Expert mode shows all).
+- **Real photos only:** with real data, the app shows only products that have a real photo.
 - **Cheaper Indian options:** Indian listings usually name only the key actives, so besides the full-formula dupe finder,
   Check a product lists cheaper Indian products of the same type sharing the same key actives (e.g. niacinamide, zinc).
   `fetch-images` also collects full ingredient lists from Open Beauty Facts where they exist; re-run `import-nykaa` and
@@ -141,11 +143,6 @@ How the Indian data is used:
 The Sephora data has no images, so products without a photo show an illustration. Photos come from, in order: files in
 `data/images/<product_id>.jpg`, links in `data/lookups/product_images.csv`, or the uploader on a product page.
 `fetch-images` fills `data/images/` (credit: Open Beauty Facts, CC BY-SA; sources in `data/lookups/image_sources.csv`).
-
-## App, Expert mode (11 pages)
-For you (personalised picks) · Product Check (preference match, confidence + reasons, review aspects, value, reaction evidence) · Compare (+ formulation diff) · Dupes (+ why similar) · **Routine Builder** (optimiser + screening + conflict check) · **My Feedback** (learned preferences, undo/reset) · **Ingredient Explorer** (knowledge graph) · Ask SkinSense · Insights · Simulation Lab · Skin Scan (experimental)
-
-Sidebar personas (Riya, Arjun, Meera, Kabir) load a full profile in one click for presentations.
 
 ---
 
