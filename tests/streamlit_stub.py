@@ -148,6 +148,8 @@ def make_stub(scripted: dict | None = None):
     st.button = button
     st.radio = radio
     st.pills = lambda label, options, key=None, on_change=None, **k: radio(label, options, key=key)
+    st.column_config = types.SimpleNamespace(DateColumn=lambda *a, **k: None, NumberColumn=lambda *a, **k: None,
+                                             TextColumn=lambda *a, **k: None)
     st.download_button = lambda label, data=None, **k: (st.calls.append(("download_button", label, len(str(data)))), False)[1]
     st.container = lambda *a, **k: _Ctx(st)
     st.file_uploader = lambda label, **k: scripted.get("upload")

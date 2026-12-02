@@ -644,3 +644,25 @@ def test_chat_answers_skin_concerns_and_actives_in_plain_words(bundle):
     assert "Marks left" not in a.ask("acne marks")["answer"] and "fade" in a.ask("acne marks")["answer"]
     assert a.ask("hello")["answer"].startswith("Hi!")
     assert "Here's what reviewers say" not in a.ask("dark circles")["answer"]
+
+
+def test_admin_portal_accounts(tmp_path, monkeypatch):
+    """The admin account is created from its secret, demo users are seeded once, admins can't be deleted."""
+    from skinsense.accounts import AccountError, Accounts, is_admin
+    monkeypatch.setenv("SKINSENSE_ADMIN_PASSWORD", "adminpass123")
+    acc = Accounts(tmp_path / "u.db")
+    acc.ensure_admin()
+    acc.ensure_admin()                                                   # idempotent
+    admin = acc.log_in("koenadargan897@gmail.com", "adminpass123")
+    assert is_admin(admin) and not is_admin({"email": "someone@example.com"}) and not is_admin(None)
+    assert acc.seed_demo_users([f"P{i}" for i in range(40)], n=21) == 21
+    assert acc.seed_demo_users(["P1"], n=21) == 0                        # not seeded twice
+    users = acc.list_users()
+    assert len(users) == 22 and sum(u["is_demo"] for u in users) == 21
+    demo = next(u for u in users if u["is_demo"])
+    with pytest.raises(AccountError):
+        acc.log_in(demo["email"], "")                                     # demo accounts can't be logged into
+    with pytest.raises(AccountError):
+        acc.delete_user(admin["id"])
+    acc.delete_user(demo["id"])
+    assert acc.delete_demo_users() == 20 and len(acc.list_users()) == 1

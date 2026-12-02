@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from skinsense import config as C                     # noqa: E402
 from skinsense import skin_image as SI                 # noqa: E402
-from skinsense.accounts import DB_PATH as ACCOUNTS_DB, AccountError, Accounts  # noqa: E402
+from skinsense.accounts import DB_PATH as ACCOUNTS_DB, AccountError, Accounts, is_admin  # noqa: E402
 from skinsense.chat import Advisor                     # noqa: E402
 from skinsense.engine import SkinSenseEngine, default_bundle  # noqa: E402
 from skinsense.feedback import FEEDBACK_LABELS         # noqa: E402
@@ -139,6 +139,19 @@ def get_accounts():
 
 
 ACC = get_accounts()
+
+
+@st.cache_resource
+def _prepare_accounts(_acc):
+    """Once per server start: create the admin from its secret, and add the sample (demo) users."""
+    import os
+    _acc.ensure_admin()
+    if os.environ.get("SKINSENSE_DEMO_USERS", "1") != "0":
+        _acc.seed_demo_users(photo_options or options, n=21)
+    return True
+
+
+_prepare_accounts(ACC)
 
 
 def _snapshot() -> dict:
@@ -452,7 +465,10 @@ def _keep_page():
         ss.page_s = ss.get("_last_page_s", START)
 
 
+ADMIN = "Admin"
 nav_key, nav_pages = ("page", PAGES) if expert else ("page_s", SIMPLE_PAGES)
+if is_admin(ss.get("user")):
+    nav_pages = nav_pages + [ADMIN]
 if hasattr(st, "pills"):          # Streamlit >= 1.40: real pill buttons
     page = st.pills("Navigate", nav_pages, key=nav_key, on_change=_keep_page, label_visibility="collapsed")
 else:
@@ -463,6 +479,134 @@ if expert:
 else:
     page = page or ss.get("_last_page_s", START)
     ss._last_page_s = page
+
+
+# ================================================================== ADMIN PORTAL
+def _when(t):
+    return pd.to_datetime(t, unit="s").strftime("%d %b %Y") if t else "never"
+
+
+def _adm_delete(uid: int):
+    if not is_admin(ss.get("user")):
+        return
+    try:
+        ACC.delete_user(uid)
+        ss._toast = "Account deleted"
+    except AccountError as ex:
+        ss._toast = str(ex)
+    ss.adm_sure = False
+
+
+def _adm_demo(add: bool):
+    if not is_admin(ss.get("user")):
+        return
+    if add:
+        ss._toast = f"Added {ACC.seed_demo_users(photo_options or options, n=21)} demo users"
+    else:
+        ss._toast = f"Removed {ACC.delete_demo_users()} demo users"
+
+
+def admin_page():
+    import time as _t
+    html(T.section("Admin", "portal", eyebrow="for SkinSense admins",
+                   sub="Everyone who has an account, what they saved, and how SkinSense is being used."))
+    users = ACC.list_users()
+    if not users:
+        st.info("No accounts yet.")
+        return
+    rows = []
+    for u in users:
+        pr = u["profile"]
+        fb = pr.get("feedback", [])
+        rows.append({"id": u["id"], "Name": u["name"], "Email": u["email"],
+                     "Type": "Admin" if u["is_admin"] else ("Demo" if u["is_demo"] else "Real"),
+                     "Skin type": (pr.get("skin_type") or "-").title(),
+                     "Sensitive": "Yes" if pr.get("sensitive") else "No",
+                     "Budget (₹)": int(pr.get("budget") or 0),
+                     "Routine products": len(pr.get("routine", [])), "Ratings": len(fb),
+                     "Joined": pd.to_datetime(u["created"], unit="s"),
+                     "Last login": pd.to_datetime(u["last_login"], unit="s") if u["last_login"] else pd.NaT})
+    df = pd.DataFrame(rows)
+    now = _t.time()
+    week = sum(1 for u in users if u["last_login"] and now - u["last_login"] < 7 * 86400)
+
+    k = st.columns(5)
+    k[0].metric("Accounts", len(df))
+    k[1].metric("Real users", int((df["Type"] != "Demo").sum()))
+    k[2].metric("Demo users", int((df["Type"] == "Demo").sum()))
+    k[3].metric("Active in last 7 days", week)
+    k[4].metric("Ratings given", int(df["Ratings"].sum()))
+
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown("**Users by skin type**")
+        st.bar_chart(df["Skin type"].value_counts().rename("Users"), color="#3A0F1F")
+    with c2:
+        st.markdown("**Sign-ups per week**")
+        st.bar_chart(df.set_index("Joined").resample("W")["id"].count().rename("Sign-ups"), color="#F4876B")
+
+    routine_counts, liked, disliked = {}, {}, {}
+    for u in users:
+        for pid in u["profile"].get("routine", []):
+            routine_counts[pid] = routine_counts.get(pid, 0) + 1
+        for item in u["profile"].get("feedback", []):
+            if len(item) == 2:
+                bucket = liked if item[1] == "worked" else disliked if item[1] in ("didnt_meet", "discomfort") else None
+                if bucket is not None:
+                    bucket[item[0]] = bucket.get(item[0], 0) + 1
+
+    def top(d, col):
+        t = sorted(d.items(), key=lambda x: -x[1])[:8]
+        return pd.DataFrame([{"Product": labels.get(p, p), col: n} for p, n in t])
+
+    c3, c4, c5 = st.columns(3)
+    for col, d, title, name in [(c3, routine_counts, "Most saved in routines", "Users"),
+                                (c4, liked, "Most liked", "Liked"), (c5, disliked, "Most often not for them", "Ratings")]:
+        with col:
+            st.markdown(f"**{title}**")
+            if d:
+                st.dataframe(top(d, name), hide_index=True, use_container_width=True)
+            else:
+                st.caption("No data yet.")
+
+    st.markdown("### All users")
+    f1, f2 = st.columns([2, 1])
+    q = f1.text_input("Search by name or email", key="adm_q")
+    kind = f2.selectbox("Show", ["Everyone", "Real", "Demo", "Admin"], key="adm_kind")
+    view = df
+    if q:
+        view = view[view["Name"].str.contains(q, case=False) | view["Email"].str.contains(q, case=False)]
+    if kind != "Everyone":
+        view = view[view["Type"] == kind]
+    st.dataframe(view.drop(columns=["id"]), hide_index=True, use_container_width=True,
+                 column_config={"Joined": st.column_config.DateColumn(format="DD MMM YYYY"),
+                                "Last login": st.column_config.DateColumn(format="DD MMM YYYY")})
+    st.download_button("Download as CSV", view.drop(columns=["id"]).to_csv(index=False).encode(),
+                       file_name="skinsense_users.csv", mime="text/csv")
+
+    st.markdown("### Manage")
+    m1, m2 = st.columns(2)
+    with m1:
+        deletable = df[df["Type"] != "Admin"]
+        if len(deletable):
+            pick = st.selectbox("Delete an account", deletable["id"], key="adm_del",
+                                format_func=lambda i: f"{df.loc[df.id == i, 'Name'].iat[0]} ({df.loc[df.id == i, 'Email'].iat[0]})")
+            sure = st.checkbox("I understand this permanently deletes the account", key="adm_sure")
+            st.button("Delete account", disabled=not sure, key="adm_del_btn", on_click=_adm_delete, args=(int(pick),))
+    with m2:
+        n_demo = int((df["Type"] == "Demo").sum())
+        if n_demo:
+            st.caption(f"{n_demo} sample accounts are shown so the portal has data. They can't be logged into.")
+            st.button("Remove all demo users", key="adm_rm_demo", on_click=_adm_demo, args=(False,))
+        else:
+            st.button("Add 21 demo users", key="adm_add_demo", on_click=_adm_demo, args=(True,))
+    st.caption("Passwords are never visible here: only salted hashes are stored.")
+
+
+if page == ADMIN:
+    if is_admin(ss.get("user")):
+        admin_page()
+    st.stop()
 
 
 # ================================================================== SIMPLE MODE PAGES
